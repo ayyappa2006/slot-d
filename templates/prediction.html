@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Severity Prediction - VulnGuard AI{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Module 2: AI Vulnerability Severity Prediction</h2>
+        <p class="text-muted mb-0">Classify security vulnerabilities into 4 severity tiers using TF-IDF feature extraction and Random Forest inference.</p>
+    </div>
+    <span class="badge bg-dark border border-cyan text-cyan px-3 py-2">
+        <i class="bi bi-shield-lock me-1"></i> Zero CVSS Data Leakage
+    </span>
+</div>
+
+<!-- Quick Preset Viva Demo Samples -->
+<div class="mb-4">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="text-muted small fw-bold text-uppercase me-2"><i class="bi bi-lightning-charge text-warning"></i> Quick Viva Samples:</span>
+        {% for demo in demo_samples %}
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-load-sample text-white" 
+                data-cve="{{ demo.cve }}" data-system="{{ demo.system }}" data-desc="{{ demo.desc }}">
+            <i class="bi bi-arrow-right-circle text-cyan me-1"></i>{{ demo.label }}
+        </button>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Prediction Form -->
+    <div class="col-lg-6">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-cpu text-cyan"></i> Manual Vulnerability Input</h5>
+                <span class="badge bg-secondary-subtle text-light">RF Classifier</span>
+            </div>
+            <div class="cyber-card-body">
+                <form id="predictionForm">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">CVE Identifier (Optional)</label>
+                            <input type="text" class="form-control form-cyber font-monospace" id="predCve" placeholder="e.g., CVE-2024-XXXX">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Affected Software / Stack</label>
+                            <input type="text" class="form-control form-cyber" id="predSystem" placeholder="e.g., Apache Tomcat 9.0" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Vulnerability Description (Raw Text)</label>
+                        <textarea class="form-control form-cyber" id="predDescription" rows="5" placeholder="Enter technical vulnerability disclosure text..." required></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <small class="text-muted"><i class="bi bi-info-circle me-1"></i>CVSS score is strictly excluded to prevent data leakage.</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-cyber-primary w-100 py-2 fs-6" id="btnPredictSeverity">
+                        <i class="bi bi-shield-check me-2"></i>PREDICT SEVERITY
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Prediction Output Card -->
+    <div class="col-lg-6">
+        <div class="cyber-card h-100 d-none" id="predictionResultCard">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-activity text-cyan"></i> AI Prediction Analysis Result</h5>
+                <span id="resSeverityBadge" class="badge-severity badge-critical">CRITICAL</span>
+            </div>
+            <div class="cyber-card-body">
+                <!-- Confidence Score & Priority SLA -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div class="p-3 rounded bg-surface border border-secondary text-center">
+                            <small class="text-muted d-block text-uppercase">Model Confidence</small>
+                            <span class="fs-2 fw-bold text-cyan" id="resConfidence">--%</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded bg-surface border border-secondary text-center">
+                            <small class="text-muted d-block text-uppercase">Remediation Priority</small>
+                            <span class="fs-4 fw-bold text-warning text-truncate d-block" id="resPriority">P1 - Immediate</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Probability Distribution -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-white">Class Probability Distribution</span>
+                        <small class="text-muted">Random Forest Ensemble Votes</small>
+                    </div>
+
+                    <!-- Critical -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-danger fw-bold"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Critical</span>
+                            <span class="text-muted" id="probCriticalVal">0%</span>
+                        </div>
+                        <div class="progress bg-dark" style="height: 6px;">
+                            <div class="progress-bar bg-danger" id="probCriticalBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- High -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-warning fw-bold"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> High</span>
+                            <span class="text-muted" id="probHighVal">0%</span>
+                        </div>
+                        <div class="progress bg-dark" style="height: 6px;">
+                            <div class="progress-bar bg-warning" id="probHighBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Medium -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-info fw-bold"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Medium</span>
+                            <span class="text-muted" id="probMediumVal">0%</span>
+                        </div>
+                        <div class="progress bg-dark" style="height: 6px;">
+                            <div class="progress-bar bg-info" id="probMediumBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Low -->
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-success fw-bold"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Low</span>
+                            <span class="text-muted" id="probLowVal">0%</span>
+                        </div>
+                        <div class="progress bg-dark" style="height: 6px;">
+                            <div class="progress-bar bg-success" id="probLowBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remediation Advice -->
+                <div class="p-3 rounded bg-surface border border-info">
+                    <strong class="text-cyan d-block small mb-1"><i class="bi bi-tools me-1"></i> Recommended Remediation Strategy:</strong>
+                    <p class="text-muted small mb-0" id="resRemediation">Remediation steps will be generated automatically based on predicted severity.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Placeholder when no prediction has been executed -->
+        <div class="cyber-card h-100 d-flex flex-column align-items-center justify-content-center text-center p-5" id="predictionPlaceholder">
+            <div class="p-3 rounded-circle bg-surface border border-secondary mb-3">
+                <i class="bi bi-cpu fs-1 text-cyan"></i>
+            </div>
+            <h5 class="text-white">Awaiting Input Data</h5>
+            <p class="text-muted small mb-3">Fill out the vulnerability details or select one of the Quick Viva Samples above, then click <strong>"PREDICT SEVERITY"</strong>.</p>
+            <div class="d-flex gap-2">
+                <span class="badge-severity badge-critical">Critical</span>
+                <span class="badge-severity badge-high">High</span>
+                <span class="badge-severity badge-medium">Medium</span>
+                <span class="badge-severity badge-low">Low</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Predictions Saved in SQLite -->
+<div class="cyber-card">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-clock-history text-cyan"></i> Recent Prediction Audit Log (Persisted in SQLite)</h5>
+        <span class="badge bg-secondary-subtle text-light">{{ recent|length }} Records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>CVE ID</th>
+                    <th>Affected System</th>
+                    <th>Predicted Severity</th>
+                    <th>Confidence</th>
+                    <th>Priority</th>
+                    <th>Remediation SLA</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recent %}
+                <tr>
+                    <td><strong class="text-cyan font-monospace">{{ r.cve_id }}</strong></td>
+                    <td class="text-white fw-medium">{{ r.affected_system }}</td>
+                    <td><span class="badge-severity badge-{{ r.predicted_severity.lower() }}">{{ r.predicted_severity }}</span></td>
+                    <td><span class="text-cyan fw-bold">{{ r.confidence }}%</span></td>
+                    <td><span class="badge bg-dark border border-secondary text-warning">{{ r.priority[:2] }}</span></td>
+                    <td class="text-muted small text-truncate" style="max-width: 250px;">{{ r.remediation }}</td>
+                    <td class="text-muted small">{{ r.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-3 text-muted">No stored predictions yet. Submit a prediction above to populate this log.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toggle placeholder vs card when first prediction is returned
+    const origSubmit = document.getElementById('predictionForm');
+    origSubmit.addEventListener('submit', () => {
+        const ph = document.getElementById('predictionPlaceholder');
+        if (ph) ph.classList.add('d-none');
+    });
+</script>
+{% endblock %}

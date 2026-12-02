@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Risk Prioritization - VulnGuard AI{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Module 3: Vulnerability Risk Prioritization</h2>
+        <p class="text-muted mb-0">Automated multi-factor risk ranking matching predicted severities with business impact SLAs (P1 through P4).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('reports') }}" class="btn btn-cyber-primary">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export Assessment Reports
+        </a>
+    </div>
+</div>
+
+<!-- Priority SLA Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card stat-critical">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-priority-p1 mb-2">P1 - IMMEDIATE</span>
+                    <h4 class="text-white fw-bold mb-0">24-Hour SLA</h4>
+                    <small class="text-muted">Critical RCE &amp; SQLi Flaws</small>
+                </div>
+                <div class="fs-1 fw-bold text-danger">{{ stats.critical_vulnerabilities }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-high">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-priority-p2 mb-2">P2 - HIGH</span>
+                    <h4 class="text-white fw-bold mb-0">72-Hour SLA</h4>
+                    <small class="text-muted">Privilege Escalation &amp; Auth Bypass</small>
+                </div>
+                <div class="fs-1 fw-bold" style="color: #f97316;">{{ stats.high_vulnerabilities }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-medium">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-priority-p3 mb-2">P3 - MEDIUM</span>
+                    <h4 class="text-white fw-bold mb-0">14-Day SLA</h4>
+                    <small class="text-muted">XSS &amp; Information Leaks</small>
+                </div>
+                <div class="fs-1 fw-bold" style="color: #f59e0b;">{{ stats.medium_vulnerabilities }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card stat-low">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge badge-priority-p4 mb-2">P4 - LOW</span>
+                    <h4 class="text-white fw-bold mb-0">Scheduled</h4>
+                    <small class="text-muted">Hardening &amp; Deprecations</small>
+                </div>
+                <div class="fs-1 fw-bold text-success">{{ stats.low_vulnerabilities }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Prioritized Findings Table -->
+<div class="cyber-card">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-sort-numeric-down text-cyan"></i> Actionable Remediation Matrix ({{ vulnerabilities|length }} Findings)</h5>
+        
+        <!-- Filter Tabs -->
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('prioritization', severity='all') }}" class="btn btn-sm {% if severity == 'all' or not severity %}btn-cyber-primary{% else %}btn-cyber-outline{% endif %}">
+                All
+            </a>
+            <a href="{{ url_for('prioritization', severity='Critical') }}" class="btn btn-sm {% if severity == 'Critical' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                Critical (P1)
+            </a>
+            <a href="{{ url_for('prioritization', severity='High') }}" class="btn btn-sm {% if severity == 'High' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">
+                High (P2)
+            </a>
+            <a href="{{ url_for('prioritization', severity='Medium') }}" class="btn btn-sm {% if severity == 'Medium' %}btn-info text-dark{% else %}btn-outline-info{% endif %}">
+                Medium (P3)
+            </a>
+            <a href="{{ url_for('prioritization', severity='Low') }}" class="btn btn-sm {% if severity == 'Low' %}btn-success{% else %}btn-outline-success{% endif %}">
+                Low (P4)
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Rank</th>
+                    <th style="width: 140px;">CVE ID</th>
+                    <th>Target / System</th>
+                    <th style="width: 90px;">CVSS</th>
+                    <th style="width: 110px;">Severity</th>
+                    <th style="width: 130px;">Priority &amp; SLA</th>
+                    <th>Recommended Solution / Mitigation</th>
+                    <th style="width: 100px;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vulnerabilities %}
+                <tr>
+                    <td class="text-center font-monospace fw-bold text-muted">#{{ loop.index }}</td>
+                    <td><strong class="text-cyan font-monospace">{{ v.cve_id }}</strong></td>
+                    <td class="text-white fw-medium">{{ v.affected_system }}</td>
+                    <td>
+                        <span class="badge bg-dark border {% if v.cvss_score >= 9.0 %}border-danger text-danger{% elif v.cvss_score >= 7.0 %}border-warning text-warning{% else %}border-secondary text-light{% endif %} fw-bold">
+                            {{ v.cvss_score }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-severity badge-{{ v.severity.lower() }}">
+                            {{ v.severity }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if v.severity == 'Critical' %}
+                        <span class="badge badge-priority-p1">P1 (24h)</span>
+                        {% elif v.severity == 'High' %}
+                        <span class="badge badge-priority-p2">P2 (72h)</span>
+                        {% elif v.severity == 'Medium' %}
+                        <span class="badge badge-priority-p3">P3 (14d)</span>
+                        {% else %}
+                        <span class="badge badge-priority-p4">P4 (90d)</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">
+                        {{ v.remediation }}
+                    </td>
+                    <td>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bi bi-exclamation-circle me-1"></i>Open
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No vulnerabilities found for the selected filter.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

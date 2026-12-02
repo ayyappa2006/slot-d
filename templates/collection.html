@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Vulnerability Data Collection - VulnGuard AI{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Module 1: Vulnerability Data Collection</h2>
+        <p class="text-muted mb-0">Collect public vulnerability telemetry from the NIST NVD API, import CSV datasets, or enter manual audit records.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-cyber-outline" id="btnLoadDemo">
+            <i class="bi bi-database-fill-check me-1"></i> Load Offline Demo Dataset
+        </button>
+        <a href="{{ url_for('download_sample_csv') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> Sample CSV
+        </a>
+    </div>
+</div>
+
+<!-- Data Ingestion Status Badges -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-primary d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase fw-bold">Total Ingested Records</small>
+                <span class="fs-4 fw-bold text-white">{{ stats.total_vulnerabilities }}</span>
+            </div>
+            <i class="bi bi-server fs-1 text-primary opacity-50"></i>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-warning d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase fw-bold">Duplicates Cleaned</small>
+                <span class="fs-4 fw-bold text-warning">0</span>
+            </div>
+            <i class="bi bi-intersect fs-1 text-warning opacity-50"></i>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-success d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase fw-bold">Missing Values Handled</small>
+                <span class="fs-4 fw-bold text-success">Normalized</span>
+            </div>
+            <i class="bi bi-check2-circle fs-1 text-success opacity-50"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Three Collection Methods Accordion / Tabs -->
+<div class="row g-4 mb-4">
+    <!-- Option A: NVD API Live Ingestion -->
+    <div class="col-lg-4">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-cloud-download text-cyan"></i> Option A: NIST NVD API</h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Live/Cache</span>
+            </div>
+            <div class="cyber-card-body">
+                <p class="text-muted small">Fetch live CVE advisories from the National Vulnerability Database by keyword or component name.</p>
+                
+                <form id="nvdFetchForm">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Target Keyword / Product</label>
+                        <input type="text" class="form-control form-cyber" id="nvdKeyword" value="apache" placeholder="e.g., apache, wordpress, openssl">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Fetch Limit</label>
+                        <select class="form-select form-cyber" id="nvdLimit">
+                            <option value="5" selected>5 Records</option>
+                            <option value="10">10 Records</option>
+                            <option value="20">20 Records</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-cyber-primary w-100" id="btnNvdFetch">
+                        <i class="bi bi-cloud-arrow-down me-2"></i>Fetch NVD Records
+                    </button>
+                </form>
+                <div class="alert alert-dark border-secondary bg-surface mt-3 mb-0 p-2">
+                    <small class="text-muted d-block"><i class="bi bi-info-circle me-1"></i>If offline or rate-limited, seamless cached telemetry ensures zero demo interruption.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Option B: Manual Entry -->
+    <div class="col-lg-4">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-pencil-square text-cyan"></i> Option B: Manual Vulnerability Entry</h5>
+            </div>
+            <div class="cyber-card-body">
+                <form id="manualEntryForm" action="{{ url_for('api_add_vulnerability') }}" method="POST">
+                    <div class="mb-2">
+                        <label class="form-label small text-muted">CVE ID</label>
+                        <input type="text" name="cve_id" class="form-control form-cyber form-control-sm" placeholder="e.g., CVE-2024-1029">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted">Affected Software</label>
+                        <input type="text" name="affected_system" class="form-control form-cyber form-control-sm" placeholder="e.g., Nginx 1.22" required>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small text-muted">CVSS Score (0-10)</label>
+                            <input type="number" step="0.1" min="0" max="10" name="cvss_score" class="form-control form-cyber form-control-sm" value="7.5" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted">Severity</label>
+                            <select name="severity" class="form-select form-cyber form-select-sm">
+                                <option value="Critical">Critical</option>
+                                <option value="High" selected>High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Vulnerability Description</label>
+                        <textarea name="description" class="form-control form-cyber form-control-sm" rows="2" placeholder="Technical vulnerability description..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-cyber-outline w-100 btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Add Vulnerability Record
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Option C: CSV Upload -->
+    <div class="col-lg-4">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-filetype-csv text-cyan"></i> Option C: CSV Dataset Upload</h5>
+            </div>
+            <div class="cyber-card-body d-flex flex-column justify-content-between">
+                <div>
+                    <p class="text-muted small">Upload an enterprise vulnerability scan CSV export. The framework automatically validates columns, cleans HTML tags, and imputes missing fields.</p>
+
+                    <form id="csvUploadForm">
+                        <div class="mb-3">
+                            <label class="form-label small text-muted">Select CSV File</label>
+                            <input type="file" class="form-control form-cyber" id="csvFileInput" accept=".csv" required>
+                        </div>
+                        <button type="submit" class="btn btn-cyber-primary w-100" id="btnCsvUpload">
+                            <i class="bi bi-file-earmark-arrow-up me-2"></i>Upload and Process CSV
+                        </button>
+                    </form>
+                </div>
+
+                <div class="mt-3 pt-3 border-top border-secondary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small text-muted">Need a template?</span>
+                        <a href="{{ url_for('download_sample_csv') }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-download me-1"></i> Download Sample CSV
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Searchable Ingested Vulnerabilities Table -->
+<div class="cyber-card">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-table text-cyan"></i> Ingested Vulnerability Database ({{ vulnerabilities|length }} Records)</h5>
+        
+        <!-- Filter and Search -->
+        <form method="GET" action="{{ url_for('collection') }}" class="d-flex gap-2">
+            <select name="severity" class="form-select form-cyber form-select-sm" onchange="this.form.submit()">
+                <option value="all" {% if severity == 'all' %}selected{% endif %}>All Severities</option>
+                <option value="Critical" {% if severity == 'Critical' %}selected{% endif %}>Critical</option>
+                <option value="High" {% if severity == 'High' %}selected{% endif %}>High</option>
+                <option value="Medium" {% if severity == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="Low" {% if severity == 'Low' %}selected{% endif %}>Low</option>
+            </select>
+            <div class="input-group input-group-sm">
+                <input type="text" name="search" class="form-control form-cyber" placeholder="Search CVE or system..." value="{{ search }}">
+                <button class="btn btn-cyber-outline" type="submit"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>CVE ID</th>
+                    <th>Affected System</th>
+                    <th>Category</th>
+                    <th>CVSS</th>
+                    <th>Severity</th>
+                    <th>Source</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vulnerabilities %}
+                <tr>
+                    <td><strong class="text-cyan font-monospace">{{ v.cve_id }}</strong></td>
+                    <td class="text-white fw-medium">{{ v.affected_system }}</td>
+                    <td><span class="badge bg-dark border border-secondary text-muted">{{ v.category or 'General' }}</span></td>
+                    <td><span class="fw-bold">{{ v.cvss_score }}</span></td>
+                    <td>
+                        <span class="badge-severity badge-{{ v.severity.lower() }}">
+                            {{ v.severity }}
+                        </span>
+                    </td>
+                    <td><span class="badge bg-secondary-subtle text-light small">{{ v.source }}</span></td>
+                    <td class="text-muted small" style="max-width: 320px;">
+                        <div class="text-truncate" title="{{ v.description }}">{{ v.description }}</div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        No vulnerability records found. Click <strong>"Load Offline Demo Dataset"</strong> above to populate sample CVE records.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

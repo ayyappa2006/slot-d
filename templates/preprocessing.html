@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Data Preprocessing Pipeline - VulnGuard AI{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Data Preprocessing & Normalization</h2>
+        <p class="text-muted mb-0">Automated cleaning pipeline ensuring zero data leakage, text standardization, and missing value imputation.</p>
+    </div>
+    <form action="{{ url_for('api_run_preprocessing') }}" method="POST" id="runPreprocessForm">
+        <button type="submit" class="btn btn-cyber-primary" id="btnTriggerPreprocess">
+            <i class="bi bi-gear-fill me-1"></i> Run Preprocessing Pipeline
+        </button>
+    </form>
+</div>
+
+<!-- 4 Pipeline Stage Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="pipeline-step completed">
+            <div class="step-num"><i class="bi bi-code-slash"></i></div>
+            <div>
+                <strong class="text-white d-block small">1. HTML & Entity Stripping</strong>
+                <span class="text-muted" style="font-size: 0.75rem;">Removes &amp;, &lt;, tags &amp; URLs</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="pipeline-step completed">
+            <div class="step-num"><i class="bi bi-type"></i></div>
+            <div>
+                <strong class="text-white d-block small">2. Text Normalization</strong>
+                <span class="text-muted" style="font-size: 0.75rem;">Lowercasing &amp; regex filtering</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="pipeline-step completed">
+            <div class="step-num"><i class="bi bi-intersect"></i></div>
+            <div>
+                <strong class="text-white d-block small">3. Deduplication</strong>
+                <span class="text-muted" style="font-size: 0.75rem;">Drop duplicate CVEs &amp; descriptions</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="pipeline-step completed">
+            <div class="step-num"><i class="bi bi-shield-lock"></i></div>
+            <div>
+                <strong class="text-white d-block small">4. Zero Data Leakage</strong>
+                <span class="text-muted" style="font-size: 0.75rem;">Excludes CVSS scores from ML</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Side-by-Side Raw vs Preprocessed Comparison -->
+<div class="cyber-card mb-4">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-arrow-left-right text-cyan"></i> Feature Transformation: Raw vs. Cleaned Data</h5>
+        <span class="badge bg-dark border border-secondary text-cyan">TF-IDF Ready</span>
+    </div>
+    <div class="cyber-card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-cyber align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 140px;">CVE ID</th>
+                        <th style="width: 45%;">Raw Unprocessed Description</th>
+                        <th style="width: 45%;">Preprocessed Normalized Feature String</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in samples %}
+                    <tr>
+                        <td>
+                            <strong class="text-cyan font-monospace">{{ s.cve_id }}</strong>
+                            <span class="d-block badge-severity badge-{{ s.severity.lower() }} mt-1">{{ s.severity }}</span>
+                        </td>
+                        <td class="text-muted small">
+                            <div class="p-2 rounded bg-surface border border-secondary font-monospace" style="font-size: 0.8rem;">
+                                {{ s.raw_desc }}
+                            </div>
+                        </td>
+                        <td class="text-white small">
+                            <div class="p-2 rounded bg-dark border border-cyan font-monospace text-cyan" style="font-size: 0.8rem;">
+                                {{ s.clean_desc }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Preprocessing Audit History Table -->
+<div class="cyber-card">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-journal-check text-cyan"></i> Preprocessing Execution Audit Log</h5>
+        <span class="badge bg-secondary-subtle text-light">{{ logs|length }} Pipeline Runs</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Total Records Processed</th>
+                    <th>Duplicates Removed</th>
+                    <th>Missing Values Handled</th>
+                    <th>Valid Records Ready for ML</th>
+                    <th>Execution Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="text-cyan font-monospace">#LOG-{{ log.id }}</td>
+                    <td class="text-white fw-bold">{{ log.total_records }}</td>
+                    <td><span class="badge bg-warning-subtle text-warning border border-warning">{{ log.duplicates_removed }} duplicates</span></td>
+                    <td><span class="badge bg-info-subtle text-info border border-info">{{ log.missing_handled }} imputed</span></td>
+                    <td><span class="badge bg-success-subtle text-success border border-success">{{ log.valid_records }} records</span></td>
+                    <td class="text-muted small">{{ log.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-3 text-muted">No preprocessing audit records yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const form = document.getElementById('runPreprocessForm');
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnTriggerPreprocess');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Running Cleaning Pipeline...';
+
+            try {
+                const resp = await fetch('/api/preprocess/run', { method: 'POST' });
+                const data = await resp.json();
+                if (data.status === 'success') {
+                    showCyberToast("Pipeline Succeeded", `Cleaned ${data.stats.valid_records} records.`);
+                    setTimeout(() => window.location.reload(), 1200);
+                } else {
+                    alert("Error: " + data.message);
+                }
+            } catch (err) {
+                alert("Pipeline error: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-gear-fill me-1"></i> Run Preprocessing Pipeline';
+            }
+        });
+    }
+</script>
+{% endblock %}

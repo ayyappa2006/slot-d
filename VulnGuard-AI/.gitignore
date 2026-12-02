@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+
+# Database
+*.db
+instance/
+
+# ML models
+backend/ml/model/*.pkl
+backend/ml/model/*.joblib
+
+# Reports
+backend/reports/*.pdf
+backend/reports/*.xlsx
+backend/reports/*.csv
+
+# Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
+# Build
+frontend/dist/
+frontend/build/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Security Reports - VulnGuard AI{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Security Assessment Reports &amp; Exports</h2>
+        <p class="text-muted mb-0">Generate executive PDF security assessments (built with ReportLab) and raw CSV exports for ethical hacking auditing.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-cyber-primary btn-run-assessment">
+            <i class="bi bi-play-circle-fill me-1"></i> Run Automated Assessment
+        </button>
+    </div>
+</div>
+
+<!-- Report Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-primary d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase">Generated Reports</small>
+                <span class="fs-4 fw-bold text-white">{{ files|length }} Documents</span>
+            </div>
+            <i class="bi bi-file-earmark-pdf fs-1 text-primary opacity-50"></i>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-warning d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase">Assessed CVEs</small>
+                <span class="fs-4 fw-bold text-warning">{{ stats.total_vulnerabilities }} Items</span>
+            </div>
+            <i class="bi bi-shield-lock fs-1 text-warning opacity-50"></i>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded bg-card border border-success d-flex align-items-center justify-content-between">
+            <div>
+                <small class="text-muted d-block text-uppercase">Engine Status</small>
+                <span class="fs-4 fw-bold text-success">ReportLab 4.0</span>
+            </div>
+            <i class="bi bi-check2-circle fs-1 text-success opacity-50"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Downloadable Generated Reports List -->
+<div class="cyber-card mb-4">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-file-earmark-arrow-down text-cyan"></i> Available Security Assessment Reports</h5>
+        <span class="badge bg-secondary-subtle text-light">{{ files|length }} Files</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Report Document</th>
+                    <th>Format</th>
+                    <th>File Size</th>
+                    <th>Generated Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in files %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if f.is_pdf %}
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
+                            {% else %}
+                            <i class="bi bi-file-earmark-spreadsheet-fill text-success fs-4"></i>
+                            {% endif %}
+                            <div>
+                                <span class="fw-bold text-white d-block font-monospace">{{ f.filename }}</span>
+                                <small class="text-muted">VulnGuard Automated Security Assessment</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if f.is_pdf %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger">PDF Report</span>
+                        {% else %}
+                        <span class="badge bg-success-subtle text-success border border-success">CSV Export</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ f.size_kb }} KB</td>
+                    <td class="text-muted small">{{ f.modified }}</td>
+                    <td>
+                        <a href="{{ url_for('download_report', filename=f.filename) }}" class="btn btn-sm btn-cyber-primary">
+                            <i class="bi bi-download me-1"></i> Download
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">
+                        No reports generated yet. Click <strong>"Run Automated Assessment"</strong> above to generate executive PDF and CSV reports.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Historical Assessment Runs -->
+<div class="cyber-card">
+    <div class="cyber-card-header">
+        <h5><i class="bi bi-clock-history text-cyan"></i> Historical Assessment Pipeline Runs</h5>
+        <span class="badge bg-secondary-subtle text-light">{{ runs|length }} Completed Runs</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-cyber align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Run ID</th>
+                    <th>Assessed Records</th>
+                    <th>Critical (P1)</th>
+                    <th>High (P2)</th>
+                    <th>Medium (P3)</th>
+                    <th>Low (P4)</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in runs %}
+                <tr>
+                    <td class="text-cyan font-monospace fw-bold">{{ r.run_id }}</td>
+                    <td class="text-white fw-bold">{{ r.total_assessed }}</td>
+                    <td><span class="badge-severity badge-critical">{{ r.critical_count }}</span></td>
+                    <td><span class="badge-severity badge-high">{{ r.high_count }}</span></td>
+                    <td><span class="badge-severity badge-medium">{{ r.medium_count }}</span></td>
+                    <td><span class="badge-severity badge-low">{{ r.low_count }}</span></td>
+                    <td><span class="badge bg-success-subtle text-success border border-success">{{ r.status }}</span></td>
+                    <td class="text-muted small">{{ r.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-3 text-muted">No historical assessment runs logged yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - VulnGuard AI Security Assessment{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="h3 fw-bold text-white mb-1">Security Posture Dashboard</h2>
+        <p class="text-muted mb-0">Real-time vulnerability telemetry, machine learning risk classification, and automated prioritization.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('predict_page') }}" class="btn btn-cyber-outline">
+            <i class="bi bi-cpu me-1"></i> Predict Severity
+        </a>
+        <button class="btn btn-cyber-primary btn-run-assessment">
+            <i class="bi bi-shield-fill-check me-1"></i> Run Automated Assessment
+        </button>
+    </div>
+</div>
+
+<!-- 6 Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-primary">
+            <div class="stat-icon stat-icon-blue">
+                <i class="bi bi-shield-shaded"></i>
+            </div>
+            <div class="stat-value">{{ stats.total_vulnerabilities }}</div>
+            <div class="stat-label">Total Vulnerabilities</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-critical">
+            <div class="stat-icon stat-icon-red">
+                <i class="bi bi-exclamation-octagon-fill"></i>
+            </div>
+            <div class="stat-value text-danger">{{ stats.critical_vulnerabilities }}</div>
+            <div class="stat-label">Critical (P1)</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-high">
+            <div class="stat-icon stat-icon-orange">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="stat-value" style="color: #f97316;">{{ stats.high_vulnerabilities }}</div>
+            <div class="stat-label">High Severity (P2)</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-medium">
+            <div class="stat-icon stat-icon-yellow">
+                <i class="bi bi-shield-exclamation"></i>
+            </div>
+            <div class="stat-value" style="color: #f59e0b;">{{ stats.medium_vulnerabilities }}</div>
+            <div class="stat-label">Medium Severity (P3)</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-low">
+            <div class="stat-icon stat-icon-green">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div class="stat-value text-success">{{ stats.low_vulnerabilities }}</div>
+            <div class="stat-label">Low Severity (P4)</div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6">
+        <div class="stat-card stat-success">
+            <div class="stat-icon stat-icon-purple">
+                <i class="bi bi-cpu"></i>
+            </div>
+            <div class="stat-value text-cyan">{{ stats.model_accuracy }}%</div>
+            <div class="stat-label">Model Accuracy</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <!-- Doughnut Chart: Severity Distribution -->
+    <div class="col-lg-5">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-pie-chart-fill text-cyan"></i> Severity Distribution</h5>
+                <span class="badge bg-dark text-muted border border-secondary">4 Classes</span>
+            </div>
+            <div class="cyber-card-body d-flex flex-column justify-content-center align-items-center">
+                <div style="height: 250px; width: 100%; position: relative;">
+                    <canvas id="severityDoughnutChart"></canvas>
+                </div>
+                <div class="d-flex justify-content-center gap-3 mt-3 w-100 text-center small text-muted">
+                    <div><span class="badge bg-danger me-1">&bull;</span> Critical: <strong>{{ stats.critical_vulnerabilities }}</strong></div>
+                    <div><span class="badge bg-warning text-dark me-1">&bull;</span> High: <strong>{{ stats.high_vulnerabilities }}</strong></div>
+                    <div><span class="badge bg-info text-dark me-1">&bull;</span> Med: <strong>{{ stats.medium_vulnerabilities }}</strong></div>
+                    <div><span class="badge bg-success me-1">&bull;</span> Low: <strong>{{ stats.low_vulnerabilities }}</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bar Chart: Category Breakdown -->
+    <div class="col-lg-7">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-bar-chart-fill text-cyan"></i> Vulnerability Types by Category</h5>
+                <span class="badge bg-dark text-muted border border-secondary">Top Vectors</span>
+            </div>
+            <div class="cyber-card-body">
+                <div style="height: 280px; width: 100%;">
+                    <canvas id="categoryBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-4 mb-4">
+    <!-- Top Critical Vulnerabilities -->
+    <div class="col-lg-7">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-radioactive text-danger"></i> Urgent Critical Vulnerabilities (P1)</h5>
+                <a href="{{ url_for('prioritization') }}" class="btn btn-sm btn-cyber-outline">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-cyber align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>CVE ID</th>
+                            <th>Affected System</th>
+                            <th>CVSS</th>
+                            <th>Severity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in stats.top_critical %}
+                        <tr>
+                            <td><strong class="text-cyan font-monospace">{{ v.cve_id }}</strong></td>
+                            <td class="text-truncate" style="max-width: 170px;">{{ v.affected_system }}</td>
+                            <td><span class="badge bg-dark border border-danger text-danger fw-bold">{{ v.cvss_score }}</span></td>
+                            <td><span class="badge-severity badge-critical">CRITICAL</span></td>
+                            <td>
+                                <a href="{{ url_for('prioritization') }}" class="btn btn-outline-cyan btn-sm py-0 px-2">
+                                    <i class="bi bi-eye"></i> Triage
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">No critical vulnerabilities recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Predictions -->
+    <div class="col-lg-5">
+        <div class="cyber-card h-100">
+            <div class="cyber-card-header">
+                <h5><i class="bi bi-clock-history text-cyan"></i> Recent AI Predictions</h5>
+                <a href="{{ url_for('predict_page') }}" class="btn btn-sm btn-cyber-outline">New Test</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-cyber align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Target / CVE</th>
+                            <th>Prediction</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in stats.recent_predictions %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-white small font-monospace">{{ p.cve_id }}</div>
+                                <small class="text-muted text-truncate d-block" style="max-width: 150px;">{{ p.affected_system }}</small>
+                            </td>
+                            <td>
+                                <span class="badge-severity badge-{{ p.predicted_severity.lower() }}">
+                                    {{ p.predicted_severity }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="small fw-bold text-cyan">{{ p.confidence }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">No recent predictions yet. Test one on the Severity Prediction page!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assessment CTA Banner -->
+<div class="p-4 rounded-3 border border-info bg-surface d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+    <div>
+        <h5 class="text-white fw-bold mb-1"><i class="bi bi-shield-check text-cyan me-2"></i>Automated Ethical Hacking Security Assessment</h5>
+        <p class="text-muted mb-0 small">Execute complete pipeline: Data Ingestion &bull; Text Normalization &bull; TF-IDF Random Forest Inference &bull; Priority SLA Assignment &bull; PDF/CSV Export</p>
+    </div>
+    <button class="btn btn-cyber-primary px-4 btn-run-assessment text-nowrap">
+        <i class="bi bi-play-circle-fill me-1"></i> Run Automated Assessment
+    </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Pass real database metrics to JavaScript
+    window.severityData = {
+        critical: {{ stats.critical_vulnerabilities }},
+        high: {{ stats.high_vulnerabilities }},
+        medium: {{ stats.medium_vulnerabilities }},
+        low: {{ stats.low_vulnerabilities }}
+    };
+
+    window.categoryData = {
+        labels: [{% for c in stats.categories %}"{{ c.category }}",{% endfor %}],
+        values: [{% for c in stats.categories %}{{ c.count }},{% endfor %}]
+    };
+</script>
+{% endblock %}
